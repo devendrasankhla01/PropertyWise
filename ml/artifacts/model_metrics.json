@@ -1,0 +1,172 @@
+{
+  "trained_at": "2026-11-27T21:47:28.454605+00:00",
+  "dataset": {
+    "source": "Bengaluru_House_Data.csv",
+    "raw_rows": 13320,
+    "cleaned_rows": 11970,
+    "train_rows_before_outlier_filter": 9576,
+    "train_outliers_removed": 736,
+    "train_rows_used": 8840,
+    "test_rows": 2394,
+    "features": [
+      "location",
+      "area_type",
+      "total_sqft",
+      "bhk",
+      "bath",
+      "balcony"
+    ],
+    "engineered_features": [
+      "sqft_per_bhk"
+    ],
+    "target": "price (INR Lakhs)"
+  },
+  "best_model": "Gradient Boosting Regressor",
+  "models": [
+    {
+      "model_name": "Linear Regression",
+      "best_params": {},
+      "cv_rmse": 84.9434,
+      "test_metrics": {
+        "mae": 43.1164,
+        "rmse": 101.3997,
+        "r2": 0.4264
+      }
+    },
+    {
+      "model_name": "Ridge Regression",
+      "best_params": {
+        "alpha": 10.0
+      },
+      "cv_rmse": 75.7513,
+      "test_metrics": {
+        "mae": 43.3619,
+        "rmse": 104.3198,
+        "r2": 0.3929
+      }
+    },
+    {
+      "model_name": "Decision Tree Regressor",
+      "best_params": {
+        "max_depth": 8,
+        "min_samples_leaf": 3
+      },
+      "cv_rmse": 62.7315,
+      "test_metrics": {
+        "mae": 36.2233,
+        "rmse": 106.0487,
+        "r2": 0.3726
+      }
+    },
+    {
+      "model_name": "Random Forest Regressor",
+      "best_params": {
+        "max_depth": 15,
+        "min_samples_leaf": 2,
+        "n_estimators": 120
+      },
+      "cv_rmse": 58.1912,
+      "test_metrics": {
+        "mae": 33.4732,
+        "rmse": 96.0401,
+        "r2": 0.4854
+      }
+    },
+    {
+      "model_name": "Gradient Boosting Regressor",
+      "best_params": {
+        "learning_rate": 0.08,
+        "max_depth": 5,
+        "n_estimators": 150
+      },
+      "cv_rmse": 57.8432,
+      "test_metrics": {
+        "mae": 32.7866,
+        "rmse": 96.0308,
+        "r2": 0.4855
+      }
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "total_sqft",
+      "importance": 0.71985
+    },
+    {
+      "feature": "sqft_per_bhk",
+      "importance": 0.06903
+    },
+    {
+      "feature": "location_Malleshwaram",
+      "importance": 0.05843
+    },
+    {
+      "feature": "bath",
+      "importance": 0.03786
+    },
+    {
+      "feature": "bhk",
+      "importance": 0.02197
+    },
+    {
+      "feature": "location_Rajaji Nagar",
+      "importance": 0.01773
+    },
+    {
+      "feature": "location_Cunningham Road",
+      "importance": 0.0104
+    },
+    {
+      "feature": "location_Kodihalli",
+      "importance": 0.00742
+    },
+    {
+      "feature": "area_type_Plot  Area",
+      "importance": 0.0071
+    },
+    {
+      "feature": "location_Other",
+      "importance": 0.00704
+    },
+    {
+      "feature": "location_Indira Nagar",
+      "importance": 0.00656
+    },
+    {
+      "feature": "area_type_Built-up  Area",
+      "importance": 0.00495
+    },
+    {
+      "feature": "location_Koramangala",
+      "importance": 0.00457
+    },
+    {
+      "feature": "area_type_Super built-up  Area",
+      "importance": 0.00367
+    },
+    {
+      "feature": "balcony",
+      "importance": 0.00247
+    },
+    {
+      "feature": "location_Benson Town",
+      "importance": 0.002
+    },
+    {
+      "feature": "location_Banashankari Stage II",
+      "importance": 0.00189
+    },
+    {
+      "feature": "location_Chikka Tirupathi",
+      "importance": 0.00148
+    },
+    {
+      "feature": "location_BTM 2nd Stage",
+      "importance": 0.00126
+    },
+    {
+      "feature": "location_Frazer Town",
+      "importance": 0.00114
+    }
+  ]
+}

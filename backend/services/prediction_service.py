@@ -1,0 +1,132 @@
+"""Validation, ML inference, and persistence orchestration for property predictions."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any
+
+import pandas as pd
+
+from database.mongo import mongo_manager
+from models.ml_loader import artifacts
+
+
+class ValidationError(ValueError):
+    """Raised when prediction request payload fails domain or schema validation."""
+
+
+def format_indian_price(lakhs: float) -> str:
+    """Format price in Lakhs or Crores."""
+    if lakhs >= 100.0:
+        crores = lakhs / 100.0
+        return f"₹{crores:.2f} Cr"
+    return f"₹{lakhs:.2f} Lakhs"
+
+
+def validate_and_parse_input(payload: dict[str, Any]) -> dict[str, Any]:
+    """Validate incoming prediction JSON payload against supported ranges and locations."""
+    if not isinstance(payload, dict):
+        raise ValidationError("Request body must be a JSON object.")
+
+    required = ["location", "total_sqft", "bhk", "bath"]
+    missing = [field for field in required if field not in payload or payload[field] in (None, "")]
+    if missing:
+        raise ValidationError(f"Missing required field(s): {', '.join(missing)}.")
+
+    loc_meta = artifacts.get_locations()
+    supported_locations = set(loc_meta["locations"])
+    supported_area_types = set(loc_meta["area_types"])
+
+    location = str(payload["location"]).strip()
+    if location not in supported_locations:
+        raise ValidationError(
+            f"Unsupported location '{location}'. Fetch GET /api/locations for supported values."
+        )
+
+    area_type = str(payload.get("area_type") or "Super built-up  Area").strip()
+    # Allow matching ignoring extra spaces (e.g. "Super built-up Area" -> "Super built-up  Area")
+    if area_type not in supported_area_types:
+        normalized_map = {" ".join(a.split()).lower(): a for a in supported_area_types}
+        matched = normalized_map.get(" ".join(area_type.split()).lower())
+        if matched:
+            area_type = matched
+        else:
+            raise ValidationError(
+                f"Unsupported area_type '{area_type}'. Supported: {sorted(supported_area_types)}"
+            )
+
+    try:
+        total_sqft = float(payload["total_sqft"])
+    except (TypeError, ValueError) as exc:
+        raise ValidationError("total_sqft must be a valid number.") from exc
+
+    try:
+        bhk = int(payload["bhk"])
+        bath = int(payload["bath"])
+        balcony = int(payload.get("balcony", 1))
+    except (TypeError, ValueError) as exc:
+        raise ValidationError("bhk, bath, and balcony must be valid integers.") from exc
+
+    if total_sqft < 300 or total_sqft > 50000:
+        raise ValidationError("total_sqft must be between 300 and 50,000 sq.ft.")
+    if bhk < 1 or bhk > 16:
+        raise ValidationError("bhk must be between 1 and 16.")
+    if bath < 1 or bath > 16:
+        raise ValidationError("bath must be between 1 and 16.")
+    if balcony < 0 or balcony > 10:
+        raise ValidationError("balcony must be between 0 and 10.")
+    if (total_sqft / bhk) < 300:
+        raise ValidationError(
+            f"Unrealistic ratio: {total_sqft:.0f} sq.ft. for {bhk} BHK is below 300 sq.ft. per bedroom."
+        )
+    if bath > bhk + 2:
+        raise ValidationError(
+            f"Unrealistic configuration: {bath} bathrooms for {bhk} BHK exceeds BHK + 2."
+        )
+
+    return {
+        "location": location,
+        "area_type": area_type,
+        "total_sqft": total_sqft,
+        "bhk": bhk,
+        "bath": bath,
+        "balcony": balcony,
+    }
+
+
+def run_prediction(payload: dict[str, Any]) -> dict[str, Any]:
+    """Validate input, run ML pipeline inference, and persist to MongoDB if available."""
+    cleaned_input = validate_and_parse_input(payload)
+    pipeline = artifacts.get_pipeline()
+    metrics_meta = artifacts.get_model_metrics()
+
+    input_df = pd.DataFrame([cleaned_input])
+    raw_pred = float(pipeline.predict(input_df)[0])
+    pred_lakhs = round(max(raw_pred, 1.0), 2)
+    pred_inr = round(pred_lakhs * 100000.0, 2)
+    price_per_sqft = round(pred_inr / cleaned_input["total_sqft"], 2)
+    formatted_price = format_indian_price(pred_lakhs)
+    timestamp = datetime.now(timezone.utc).isoformat()
+
+    prediction_record = {
+        "input": cleaned_input,
+        "predicted_price_lakhs": pred_lakhs,
+        "predicted_price_inr": pred_inr,
+        "price_per_sqft": price_per_sqft,
+        "formatted_price": formatted_price,
+        "model_used": metrics_meta.get("best_model", "Trained Regression Pipeline"),
+        "timestamp": timestamp,
+    }
+
+    db_res = mongo_manager.save_prediction(prediction_record)
+
+    return {
+        **prediction_record,
+        "id": db_res.get("id"),
+        "saved_to_db": db_res.get("saved", False),
+        "db_message": None if db_res.get("saved") else db_res.get("reason"),
+        "disclaimer": (
+            "This estimate is generated by a Machine Learning model trained on historical "
+            "Bengaluru housing data and is not an official appraisal or guaranteed live market valuation."
+        ),
+    }

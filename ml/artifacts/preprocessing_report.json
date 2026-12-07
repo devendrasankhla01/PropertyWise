@@ -1,0 +1,45 @@
+{
+  "raw_rows": 13320,
+  "raw_columns": [
+    "area_type",
+    "availability",
+    "location",
+    "size",
+    "society",
+    "total_sqft",
+    "bath",
+    "balcony",
+    "price"
+  ],
+  "missing_values_raw": {
+    "area_type": 0,
+    "availability": 0,
+    "location": 1,
+    "size": 16,
+    "society": 5502,
+    "total_sqft": 0,
+    "bath": 73,
+    "balcony": 609,
+    "price": 0
+  },
+  "duplicates_removed": 529,
+  "rows_dropped_missing_core": 74,
+  "unrealistic_records_removed": 747,
+  "unique_locations_after_grouping": 216,
+  "area_types": [
+    "Built-up  Area",
+    "Carpet  Area",
+    "Plot  Area",
+    "Super built-up  Area"
+  ],
+  "cleaned_rows": 11970,
+  "missing_values_cleaned": {
+    "area_type": 0,
+    "location": 0,
+    "total_sqft": 0,
+    "bath": 0,
+    "balcony": 0,
+    "price": 0,
+    "bhk": 0
+  }
+}
