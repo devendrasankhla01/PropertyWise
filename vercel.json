@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "propertywise-api": {
+      "root": "backend",
+      "framework": "flask",
+      "buildCommand": "pip install -r requirements.txt && mkdir -p ml_artifacts ml_src && cp -r ../ml/artifacts/* ml_artifacts/ && cp ../ml/src/preprocessing.py ml_src/"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "propertywise-api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}
